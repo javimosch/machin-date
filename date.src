@@ -1,0 +1,69 @@
+// machin-date — a date(1)-style timestamp formatter, written in machin (MFL).
+// Formats the current time (or a given Unix timestamp) with a strftime pattern.
+// Built on machin's time_format builtin (strftime over local time).
+//
+//   machin-date                       2026-06-23 00:00:00
+//   machin-date +%Y-%m-%dT%H:%M:%S    custom strftime (leading +, like coreutils)
+//   machin-date -r 1782172800 +%F     format a specific Unix timestamp
+//   machin-date -I                    ISO 8601 date  (%Y-%m-%d)
+//   machin-date -R                    RFC 2822-ish   (%a, %d %b %Y %H:%M:%S %z)
+//   machin-date -u +%H:%M             treat the clock as UTC (needs TZ=UTC)
+//
+// Time zone follows $TZ (strftime uses local time); set TZ=UTC for UTC output.
+
+func usage_date() {
+    println("machin-date - format the current time, or a given Unix timestamp")
+    println("")
+    println("usage: machin-date [-r <unix>] [-I | -R | +<strftime-format>]")
+    println("  default format: %Y-%m-%d %H:%M:%S")
+    println("  -r <unix>   format this Unix timestamp instead of now")
+    println("  -I          ISO 8601 date  (%Y-%m-%d)")
+    println("  -R          RFC 2822-ish   (%a, %d %b %Y %H:%M:%S %z)")
+    println("  +<fmt>      any strftime(3) pattern, e.g. +%A or +%H:%M:%S")
+    println("  set TZ to control the zone (TZ=UTC for UTC)")
+}
+
+func main() {
+    a := args()
+    ts := now()
+    fmt := "%Y-%m-%d %H:%M:%S"
+    i := 1
+    for i < len(a) {
+        arg := a[i]
+        if arg == "-h" {
+            usage_date()
+            return
+        }
+        if arg == "--help" {
+            usage_date()
+            return
+        }
+        if arg == "-r" {
+            if i + 1 >= len(a) {
+                println("machin-date: -r needs a Unix timestamp")
+                exit(2)
+            }
+            ts = parse_int(a[i + 1])
+            i = i + 2
+            continue
+        }
+        if arg == "-I" {
+            fmt = "%Y-%m-%d"
+            i = i + 1
+            continue
+        }
+        if arg == "-R" {
+            fmt = "%a, %d %b %Y %H:%M:%S %z"
+            i = i + 1
+            continue
+        }
+        if has_prefix(arg, "+") {
+            fmt = substr(arg, 1, len(arg))
+            i = i + 1
+            continue
+        }
+        println("machin-date: unknown argument: " + arg)
+        exit(2)
+    }
+    println(time_format(ts, fmt))
+}
